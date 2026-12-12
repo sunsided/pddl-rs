@@ -6,9 +6,9 @@ license = "EUPL-1.2 OR MPL-2.0"
 repository = "https://github.com/sunsided/pddl-rs"
 authors = ["Markus Mayer <widemeadows@gmail.com>"]
 edition = "2021"
-# novafile needs Rust 1.90. These tests live in their own crate so that
+# novafile needs Rust 1.95. These tests live in their own crate so that
 # pddl-core's tests don't build novafile and still run on pddl-core's MSRV.
-rust-version = "1.90.0"
+rust-version = "1.95.0"
 publish = false
 
 [lints]
@@ -17,5 +17,5 @@ workspace = true
 [dev-dependencies]
 pddl = { path = "../pddl", default-features = false, features = ["serde"] }
 assert2 = "0.4.1"
-novafile = "0.5.0"
+novafile = "0.8.1"
 serde_json = { version = "1", features = ["preserve_order"] }
