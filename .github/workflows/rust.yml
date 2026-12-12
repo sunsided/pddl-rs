@@ -77,7 +77,7 @@ jobs:
         run: |
           cargo build --workspace --all-features --exclude pddl --exclude pddl-macros --exclude pddl-nova-tests --exclude pddl-bench
           cargo build -p pddl --features miette,pretty,serde
-      # The NOVA tests are in pddl-nova-tests, because novafile needs Rust 1.90
+      # The NOVA tests are in pddl-nova-tests, because novafile needs Rust 1.95
       # and Cargo builds every dev-dependency for any test. They run on stable
       # in "Build and Test".
       - name: Test with MSRV
