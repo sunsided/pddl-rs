@@ -113,7 +113,7 @@ jobs:
         run: cargo fmt --check
       - name: Build
         run: cargo build --workspace --verbose
-      - uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
         with:
           tool: nextest
       - name: Run tests
@@ -180,11 +180,11 @@ jobs:
           rustup toolchain install stable --profile minimal --component llvm-tools-preview --no-self-update
           rustup default stable
       - name: Install cargo-llvm-cov
-        uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
+        uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
         with:
           tool: cargo-llvm-cov
       - name: Install nextest
-        uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
+        uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
         with:
           tool: nextest
       - name: Generate code coverage
