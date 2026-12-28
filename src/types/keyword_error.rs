@@ -1,12 +1,16 @@
 //! Contains the [`UnknownKeyword`] and [`NotAMultiOp`] errors of the keyword types.
 
-use crate::BinaryOp;
+use crate::{
+    AssignOp, BinaryComparison, BinaryOp, DurationOperator, Interval, MultiOp, Optimization,
+    Requirement, TimeSpecifier, TimedAssignOperator,
+};
+use std::str::FromStr;
 
 /// A string that is not one of the keywords of a PDDL type, e.g. `"incr"` for an
 /// [`AssignOp`](crate::AssignOp).
 ///
-/// The error of every keyword type's `TryFrom<&str>`, which ignores ASCII case
-/// like the parser.
+/// The error of every keyword type's `TryFrom<&str>` and `FromStr`, which ignore
+/// ASCII case like the parser.
 ///
 /// ## Example
 /// ```
@@ -65,6 +69,32 @@ impl UnknownKeyword {
     }
 }
 
+/// Implements [`FromStr`] for keyword types through their `TryFrom<&str>`.
+macro_rules! impl_from_str {
+    ($($ty:ident),+ $(,)?) => {$(
+        impl FromStr for $ty {
+            type Err = UnknownKeyword;
+
+            fn from_str(value: &str) -> Result<Self, Self::Err> {
+                Self::try_from(value)
+            }
+        }
+    )+};
+}
+
+impl_from_str!(
+    AssignOp,
+    BinaryComparison,
+    BinaryOp,
+    DurationOperator,
+    Interval,
+    MultiOp,
+    Optimization,
+    Requirement,
+    TimeSpecifier,
+    TimedAssignOperator,
+);
+
 /// A [`BinaryOp`] that has no [`MultiOp`](crate::MultiOp) equivalent: `-` or `/`.
 ///
 /// The error of `MultiOp::try_from(BinaryOp)`.
@@ -102,6 +132,8 @@ mod tests {
                 check!(error == UnknownKeyword::new($expected, "incr"));
                 check!(error.to_string() == format!("`incr` is not a valid {}", $expected));
                 check!(error.found() == "incr" && error.expected() == $expected);
+                let parsed: Result<$ty, _> = "incr".parse();
+                check!(parsed == Err(error));
             }};
         }
         unknown!(AssignOp, "assignment operator");
@@ -114,6 +146,14 @@ mod tests {
         unknown!(Interval, "interval");
         unknown!(TimeSpecifier, "time specifier");
         unknown!(Requirement, "requirement key");
+    }
+
+    /// `FromStr` accepts the same keywords as `TryFrom<&str>`, in any case.
+    #[test]
+    fn keyword_types_parse() {
+        check!("increase".parse() == Ok(AssignOp::Increase));
+        check!("INCREASE".parse() == Ok(TimedAssignOperator::Increase));
+        check!(":strips".parse() == Ok(Requirement::Strips));
     }
 
     /// Only `-` and `/` have no multi-operand form.
