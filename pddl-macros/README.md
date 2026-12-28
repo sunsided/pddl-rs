@@ -8,7 +8,7 @@ With the `codegen` feature, the `#[task]` attribute also turns a domain into
 typed Rust planning code (see
 [`pddl-codegen`](https://github.com/sunsided/pddl-rs/tree/main/pddl-codegen)).
 
-Part of the [planning and search crates](https://sunsided.github.io/planning-and-search/).
+Part of the [planning and search crates](https://planningandsearch.rs/).
 
 ## Who this is for
 

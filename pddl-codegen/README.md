@@ -24,7 +24,7 @@ a planner over the generated `Task` monomorphizes per domain.
 
 Anything unsupported is an `Error` that names the construct.
 
-Part of the [planning and search crates](https://sunsided.github.io/planning-and-search/).
+Part of the [planning and search crates](https://planningandsearch.rs/).
 
 ## Who this is for
 
