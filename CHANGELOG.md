@@ -5,6 +5,11 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Added
+
+- The keyword types with a `TryFrom<&str>`, such as `AssignOp` and `Requirement`,
+  implement `FromStr` too, so `"increase".parse::<AssignOp>()` works.
+
 ## [0.5.0] - 2026-11-21
 
 [0.5.0]: https://github.com/sunsided/pddl-rs/releases/tag/v0.5.0
