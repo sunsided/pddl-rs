@@ -5,7 +5,7 @@
 use assert2::check;
 
 use pddl::{
-    Domain, FluentExpression, MetricFluentExpression, MultiOp, Number, Parser, Pretty,
+    Domain, FluentExpression, InitElement, MetricFluentExpression, MultiOp, Number, Parser, Pretty,
     PrimitiveEffect, Problem, Term,
 };
 
@@ -559,7 +559,7 @@ fn continuous_and_duration_dependent_effects_round_trip() {
     round_trip_domain(input, 80, "continuous effects");
 }
 
-/// PDDL has no negative literals: a negative number prints as `(- n)`, which
+/// A negative number in an expression prints as the standard `(- n)`, which
 /// parses back as a negation of `n`, and `-0` prints as `0`.
 #[test]
 fn negative_numbers_print_as_negations_that_parse() {
@@ -577,6 +577,21 @@ fn negative_numbers_print_as_negations_that_parse() {
         .pretty(80)
         .to_string();
     check!(MetricFluentExpression::from_str(&metric).is_ok());
+}
+
+/// A negative initial value has no standard form, so it keeps its sign, while a
+/// negative literal in an expression prints as the standard negation.
+#[test]
+fn negative_literals_round_trip() {
+    let init = InitElement::from_str("(= (f) -2)").unwrap();
+    let printed = init.pretty(80).to_string();
+    check!(printed == "(= f -2)");
+    check!(InitElement::from_str(&printed) == Ok(init));
+
+    let exp = FluentExpression::from_str("(+ -2 (f))").unwrap();
+    let printed = exp.pretty(80).to_string();
+    check!(printed == "(+ (- 2) f)");
+    check!(FluentExpression::from_str(&printed) == Ok(exp));
 }
 
 /// Multi-operand operations built with fewer than two extra operands print and

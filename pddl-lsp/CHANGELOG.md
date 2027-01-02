@@ -5,6 +5,11 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Added
+
+- Negative number literals such as `-2` are accepted, and the formatter keeps
+  them in one piece.
+
 ## [0.3.0] - 2026-11-21
 
 [0.3.0]: https://github.com/sunsided/pddl-rs/releases/tag/pddl-lsp-v0.3.0

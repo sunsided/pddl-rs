@@ -3,7 +3,7 @@
 
 use assert2::check;
 
-use pddl::{Domain, FluentExpression, Name, Number, Parser, PddlFile, Problem};
+use pddl::{Domain, FluentExpression, InitElement, Name, Number, Parser, PddlFile, Problem};
 use serde_json::json;
 use std::fs;
 use std::path::Path;
@@ -230,8 +230,8 @@ fn numbers_are_numbers() {
     check!(serde_json::from_str::<Number>("1e999").is_err());
 }
 
-/// PDDL has no negative literals, so in a formula a negative number reads back
-/// as a negation; on its own, a `Number` keeps its sign.
+/// In an expression a negative number reads back as a negation; on its own or as
+/// an initial value, a `Number` keeps its sign.
 #[test]
 fn negative_numbers_read_back() {
     check!(serde_json::from_str::<Number>("-5").unwrap() == Number::from(-5));
@@ -241,6 +241,19 @@ fn negative_numbers_read_back() {
     check!(json == json!(-5));
     let back: FluentExpression = serde_json::from_value(json).unwrap();
     check!(back == FluentExpression::negative(FluentExpression::Number(Number::from(5))));
+
+    let init = InitElement::from_str("(= (f) -5)").unwrap();
+    let json = serde_json::to_value(&init).unwrap();
+    check!(json == json!({"=": [["f"], -5]}));
+    check!(serde_json::from_value::<InitElement>(json).unwrap() == init);
+}
+
+/// A misplaced negative number fails instead of turning into an operator.
+#[test]
+fn a_negative_number_is_not_an_operator() {
+    for json in [json!([-5]), json!([-5, 3]), json!(["-5", 3])] {
+        check!(serde_json::from_value::<FluentExpression>(json).is_err());
+    }
 }
 
 /// An object holds each key once, so repeated names fail instead of vanishing.

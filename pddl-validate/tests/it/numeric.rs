@@ -86,6 +86,15 @@ fn valid_plan_with_metric_and_numeric_trace() {
     assert_eq!((changes[1].before, changes[1].after), (Some(0.0), 3.0));
 }
 
+/// A fluent may start below zero, written as a negative literal.
+#[test]
+fn negative_initial_value() {
+    let report = task("(= (fuel t1) -2) (= (total-cost) 0)", "").run("(refuel t1)");
+    let change = &report.trace()[0].numeric[0];
+    assert_eq!(change.fluent, fluent("fuel", &["t1"]));
+    assert_eq!((change.before, change.after), (Some(-2.0), 6.0));
+}
+
 #[test]
 fn unsatisfied_comparison() {
     let violation = fuel().violation("(drive t1 depot shop)\n(drive t1 shop far)");

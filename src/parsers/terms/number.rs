@@ -1,15 +1,35 @@
 //! Provides parsers for numbers (`<number>`).
 
+use crate::parsers::alt;
 use crate::parsers::error::R;
 use crate::parsers::sexpr::Node;
 use crate::types::Number;
 
 /// Parses a number (`<number>`), i.e. `<digit>⁺[.<digit>⁺]`.
 pub(crate) fn parse_number(node: &Node) -> R<Number> {
-    let text = node
-        .atom()
-        .filter(|t| is_number(t))
-        .ok_or_else(|| node.error())?;
+    parse_digits(node, node.atom())
+}
+
+/// Parses a negative number literal such as `-2` and returns its magnitude, `2`.
+///
+/// An extension: PDDL's `<number>` has no sign.
+pub(crate) fn parse_negative_number(node: &Node) -> R<Number> {
+    parse_digits(node, node.atom().and_then(|text| text.strip_prefix('-')))
+}
+
+/// Parses a number with an optional `-`, for places that take no expression.
+pub(crate) fn parse_signed_number(node: &Node) -> R<Number> {
+    alt(
+        node,
+        &[&parse_number, &|n| {
+            parse_negative_number(n).map(|magnitude| Number::from(-*magnitude))
+        }],
+    )
+}
+
+/// Parses `text`, the unsigned number in `node`, reporting errors at `node`.
+fn parse_digits(node: &Node, text: Option<&str>) -> R<Number> {
+    let text = text.filter(|t| is_number(t)).ok_or_else(|| node.error())?;
     let value: f64 = text.parse().map_err(|_| node.error())?;
     // Too many digits overflow to infinity, which `Number` rejects. Fatal: no
     // other token starts with a digit, and trying alternatives would lose the reason.

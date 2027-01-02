@@ -9,6 +9,12 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - The keyword types with a `TryFrom<&str>`, such as `AssignOp` and `Requirement`,
   implement `FromStr` too, so `"increase".parse::<AssignOp>()` works.
+- The parser accepts negative number literals such as `-2` as an extension to
+  PDDL. In an expression `-2` is the negation `(- 2)`. As a function's initial
+  value, `(= (f) -2)`, it is a negative `Number`, which had no spelling before
+  and which the pretty-printer wrote but the parser rejected. Times in timed
+  initial literals and constraints stay unsigned. `pddl::syntax` reads `-2` as
+  one atom, except at the head of a list: `(-2 3)` is still a subtraction.
 
 ## [0.5.0] - 2026-11-21
 

@@ -303,7 +303,7 @@ Additional elements were added based on the individual specification papers.
 - [x] [`<name>`](src/parsers/name.rs)
 - [x] [`<letter>`](src/parsers/name.rs)
 - [x] [`<any char>`](src/parsers/name.rs)
-- [x] [`<number>`](src/parsers/number.rs)
+- [x] [`<number>`](src/parsers/number.rs), plus negative literals such as `-2` in expressions and initial values as an extension
 - [x] [`<digit>`](src/parsers/number.rs)
 - [x] [`<decimal>`](src/parsers/number.rs)
 - [x] [`<effect>`](src/parsers/effects)

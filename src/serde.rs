@@ -9,8 +9,8 @@
 //! The schema follows PDDL, so a PDDL reader can read it without a reference:
 //!
 //! - Names are strings. Variables keep their `?`, which tells them apart from
-//!   constants: `"truck"`, `"?t"`. Numbers are numbers. PDDL has no negative
-//!   literals, so in a formula a negative number reads back as a negation.
+//!   constants: `"truck"`, `"?t"`. Numbers are numbers. In an
+//!   expression, a negative number reads back as a negation.
 //! - Atoms and function terms are arrays, the symbol first: `["at", "?t", "depot"]`,
 //!   `["total-cost"]`, and `["=", "?a", "?b"]` for equality.
 //! - Every other form `(op a b ...)` is an object with the keyword as its only key
@@ -367,12 +367,14 @@ const UNARY_KEYS: &[&str] = &[
 /// wouldn't take as exactly this one atom: a parenthesis or space would change
 /// the structure of the text, and an inner `?` or `:` or a leading operator
 /// would split it, e.g. `a?b` into the constant `a` and the variable `?b`.
+/// A string such as `-5` is refused too: after a `(` its `-` would be an operator.
 pub(crate) fn atom(out: &mut String, s: &str) -> Result<(), String> {
     let single_atom = crate::parsers::sexpr::read(s).is_ok_and(|forest| {
         forest.unbalanced.is_none()
             && matches!(forest.nodes.as_slice(), [node] if node.atom() == Some(s))
     });
-    if !single_atom {
+    let signed = s.len() > 1 && s.starts_with('-');
+    if !single_atom || signed {
         return Err(format!("`{s}` is not a valid PDDL name"));
     }
     out.push_str(s);
@@ -384,17 +386,13 @@ pub(crate) fn atom(out: &mut String, s: &str) -> Result<(), String> {
 pub(crate) fn formula(out: &mut String, value: &Value) -> Result<(), String> {
     match value {
         Value::Str(s) => atom(out, s),
-        // PDDL has no negative literals: `-5` is the negation `(- 5)`.
         Value::Num(n) => {
-            match n.strip_prefix('-') {
-                Some(magnitude) => {
-                    out.push_str("(- ");
-                    out.push_str(magnitude);
-                    out.push(')');
-                }
-                None => out.push_str(n),
-            }
+            out.push_str(n);
             Ok(())
+        }
+        // `(-5 3)` would read as a subtraction.
+        Value::Seq(items) if matches!(items.first(), Some(Value::Num(_))) => {
+            Err("a number can't start a formula".to_string())
         }
         Value::Seq(items) => {
             out.push('(');
