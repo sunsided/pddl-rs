@@ -702,6 +702,17 @@ mod tests {
     }
 
     #[test]
+    fn loads_negative_initial_values() {
+        let loaded = load_str(
+            "(define (problem p) (:domain d) (:objects t1 - truck)
+               (:init (= (fuel t1) -2)) (:goal (and)))",
+        )
+        .unwrap();
+        assert_eq!(loaded.values.len(), 1);
+        assert_eq!(loaded.values[0].2, -2.0);
+    }
+
+    #[test]
     fn rejects_problems_that_do_not_fit() {
         let problem = |objects: &str, init: &str, goal: &str| {
             load_str(&format!(

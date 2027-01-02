@@ -2,16 +2,24 @@
 
 use crate::parsers::error::R;
 use crate::parsers::sexpr::Node;
-use crate::parsers::{alt, parens, parse_binary_op, parse_f_head, parse_number};
+use crate::parsers::{
+    alt, parens, parse_binary_op, parse_f_head, parse_negative_number, parse_number,
+};
 use crate::types::{BinaryOp, FluentExpression, MultiOp};
 
 /// Parses a fluent expression (`<f-exp>`), i.e. `<number> | (<binary-op> <f-exp> <f-exp>)
 /// | (<multi-op> <f-exp> <f-exp>⁺) | (- <f-exp>) | <f-head>`.
+/// As an extension, `-2` reads as `(- 2)`.
 pub(crate) fn parse_f_exp(node: &Node) -> R<FluentExpression> {
     alt(
         node,
         &[
             &|n| parse_number(n).map(FluentExpression::new_number),
+            &|n| {
+                parse_negative_number(n)
+                    .map(FluentExpression::new_number)
+                    .map(FluentExpression::new_negative)
+            },
             &|n| {
                 op_expr(
                     n,
@@ -113,6 +121,31 @@ mod tests {
                 FunctionHead::new(FunctionSymbol::new_string("fun-sym"))
             ))
         );
+    }
+
+    /// `-2` is the same expression as `(- 2)`, in any argument position.
+    #[test]
+    fn negative_literals_are_negations() {
+        for (literal, standard) in [
+            ("-2", "(- 2)"),
+            ("-2.5", "(- 2.5)"),
+            ("(- -2)", "(- (- 2))"),
+            ("(- 5 -2)", "(- 5 (- 2))"),
+            ("(+ -2 (f) -3)", "(+ (- 2) (f) (- 3))"),
+            // At the head of a list, `-` stays an operator.
+            ("(-2)", "(- 2)"),
+            ("(-2 3)", "(- 2 3)"),
+        ] {
+            let expected = FluentExpression::from_str(standard).unwrap();
+            check!(
+                FluentExpression::from_str(literal) == Ok(expected),
+                "{literal}"
+            );
+        }
+
+        for invalid in ["--2", "-", "-x", "-2a", "-.5", "(- 5 - 2)"] {
+            check!(FluentExpression::from_str(invalid).is_err(), "{invalid}");
+        }
     }
 
     #[test]

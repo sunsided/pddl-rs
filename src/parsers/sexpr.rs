@@ -102,7 +102,10 @@ pub(crate) fn read(input: &str) -> Result<Forest<'_>, Error> {
                 // operator such as `-` in `(-x)` or `?a -t` ends where its characters do.
                 // A `?` or `:` can only start an atom (a variable or a keyword), so
                 // one starts a new atom: `(on?x ?y)` reads as `(on ?x ?y)`.
-                let in_atom: fn(u8) -> bool = if is_operator(bytes[i]) {
+                // The exception is the `-` of a negative number such as `-2`.
+                let heads_list = open.last().is_some_and(|(_, c)| c.is_empty());
+                let negative_number = !heads_list && starts_negative_number(&bytes[i..]);
+                let in_atom: fn(u8) -> bool = if is_operator(bytes[i]) && !negative_number {
                     is_operator
                 } else {
                     |b| !is_delimiter(b) && b != b'?' && b != b':'
@@ -162,6 +165,12 @@ fn innermost_keyword<'a>(open: &[(usize, Vec<Node<'a>>)]) -> Option<&'a str> {
 /// Bytes of the arithmetic and comparison operators `+ - * / < > <= >= =`.
 const fn is_operator(b: u8) -> bool {
     matches!(b, b'+' | b'-' | b'*' | b'/' | b'<' | b'>' | b'=')
+}
+
+/// Whether `bytes` starts with a `-` directly followed by a digit. At the head
+/// of a list that `-` is the operator instead: `(-2 3)` is a subtraction.
+fn starts_negative_number(bytes: &[u8]) -> bool {
+    matches!(bytes, [b'-', digit, ..] if digit.is_ascii_digit())
 }
 
 /// Bytes that end an atom. Everything else, including non-ASCII characters,
@@ -258,6 +267,14 @@ mod tests {
     fn operators_need_no_space_after_them() {
         let forest = read("(+x 1) (-x) (>=(f) 1) (=a b) (?a -t) (a-b ?c-d)").unwrap();
         check!(shape(&forest.nodes) == "[+ x 1] [- x] [>= [f] 1] [= a b] [?a - t] [a-b ?c-d]");
+    }
+
+    #[test]
+    fn a_minus_before_a_digit_belongs_to_the_number_except_at_the_head() {
+        let forest = read("(-2) ( -2 3) (- 5 -2.5) (- 5 - 2) (= (f)-2) (a-2 -t) -2").unwrap();
+        check!(
+            shape(&forest.nodes) == "[- 2] [- 2 3] [- 5 -2.5] [- 5 - 2] [= [f] -2] [a-2 - t] -2"
+        );
     }
 
     #[test]

@@ -250,6 +250,12 @@ mod tests {
     }
 
     #[test]
+    fn keeps_negative_numbers_together() {
+        check!(format("(= (f)   -2)").as_deref() == Some("(= (f) -2)\n"));
+        check!(format("(- 5 -2)").as_deref() == Some("(- 5 -2)\n"));
+    }
+
+    #[test]
     fn refuses_unbalanced_input() {
         check!(format("(define (domain d)").is_none());
         check!(format("(a)) (b)").is_none());

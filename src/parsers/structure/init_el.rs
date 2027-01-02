@@ -2,11 +2,14 @@
 
 use crate::parsers::error::R;
 use crate::parsers::sexpr::Node;
-use crate::parsers::{alt, literal, parse_basic_function_term, parse_name, parse_number, prefix};
+use crate::parsers::{
+    alt, literal, parse_basic_function_term, parse_name, parse_number, parse_signed_number, prefix,
+};
 use crate::types::InitElement;
 
 /// Parses an initial state element (`<init-el>`), i.e. `<literal (name)> | (at <number> <literal (name)>)
 /// | (= <basic-function-term> <number>) | (= <basic-function-term> <name>)`.
+/// As an extension, a function's value may be negative: `(= (f) -2)`.
 pub(crate) fn parse_init_el(node: &Node) -> R<InitElement> {
     alt(
         node,
@@ -27,7 +30,7 @@ pub(crate) fn parse_init_el(node: &Node) -> R<InitElement> {
                 prefix(n, "=", |args| {
                     Ok((
                         parse_basic_function_term(args.next()?)?,
-                        parse_number(args.next()?)?,
+                        parse_signed_number(args.next()?)?,
                     ))
                 })
                 .map(|(function, value)| InitElement::new_is_value(function, value))
@@ -68,6 +71,20 @@ mod tests {
         };
         check!(let InitElement::Literal(_) = first);
         check!(let InitElement::At(_, _) = second);
+    }
+
+    /// A function's value may be negative, the time of a timed literal may not.
+    #[test]
+    fn only_values_may_be_negative() {
+        let term = BasicFunctionTerm::new(FunctionSymbol::from("f"), Vec::<Name>::new());
+        check!(
+            InitElement::from_str("(= (f) -2.5)")
+                == Ok(InitElement::new_is_value(term, Number::from(-2.5)))
+        );
+        check!(InitElement::from_str("(at -5 (p))").is_err());
+
+        let error = InitElement::from_str(&format!("(= (f) -{})", "9".repeat(309))).unwrap_err();
+        check!(error.reason() == Some("number out of range"));
     }
 
     #[test]

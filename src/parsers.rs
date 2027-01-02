@@ -89,7 +89,7 @@ pub(crate) use terms::function_symbol::parse_function_symbol;
 pub(crate) use terms::function_term::parse_function_term;
 pub(crate) use terms::function_typed_list::function_typed_list;
 pub(crate) use terms::name::{is_name, parse_name};
-pub(crate) use terms::number::parse_number;
+pub(crate) use terms::number::{parse_negative_number, parse_number, parse_signed_number};
 pub(crate) use terms::predicate::parse_predicate;
 pub(crate) use terms::primitive_type::parse_primitive_type;
 pub(crate) use terms::r#type::parse_type;

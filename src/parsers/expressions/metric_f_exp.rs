@@ -3,18 +3,25 @@
 use crate::parsers::error::R;
 use crate::parsers::sexpr::Node;
 use crate::parsers::{
-    alt, op_expr, parens, parse_function_symbol, parse_name, parse_number, parse_pref_name, prefix,
+    alt, op_expr, parens, parse_function_symbol, parse_name, parse_negative_number, parse_number,
+    parse_pref_name, prefix,
 };
 use crate::types::MetricFluentExpression;
 
 /// Parses a metric fluent expression (`<metric-f-exp>`), i.e. `<number> | total-time | (is-violated <pref-name>)
 /// | (<function-symbol> <name>*) | <function-symbol>`, or an arithmetic expression over them.
+/// As an extension, `-2` reads as `(- 2)`.
 pub(crate) fn parse_metric_f_exp(node: &Node) -> R<MetricFluentExpression> {
     type M = MetricFluentExpression;
     alt(
         node,
         &[
             &|n| parse_number(n).map(M::new_number),
+            &|n| {
+                parse_negative_number(n)
+                    .map(M::new_number)
+                    .map(M::new_negative)
+            },
             &|n| {
                 op_expr(
                     n,
@@ -58,6 +65,13 @@ mod tests {
     use assert2::check;
 
     use crate::*;
+
+    #[test]
+    fn negative_literals_are_negations() {
+        let parse = |text| MetricFluentExpression::from_str(text).unwrap();
+        check!(parse("-2") == parse("(- 2)"));
+        check!(parse("(* -2 total-time)") == parse("(* (- 2) total-time)"));
+    }
 
     #[test]
     fn test_parse() {
